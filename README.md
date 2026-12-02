@@ -99,6 +99,45 @@ python -u -m termworld.train --data data/pilot --size S --run pilot_S_s0 --epoch
 ```
 `data/`, `runs/` and `.venv/` are git-ignored; data regenerates identically from the seed. Training picks CUDA, then MPS, then CPU. The S model on `pilot` takes about 12 s per epoch on a laptop CPU.
 
+## Running on Windows with a CUDA GPU (PowerShell)
+
+Setup, once:
+```powershell
+git clone https://github.com/Azurinine/custom-terminal-model
+cd custom-terminal-model
+python -m venv .venv
+.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope Process Bypass
+pip install numpy pytest
+pip install torch --index-url https://download.pytorch.org/whl/cu124   # match your CUDA version: pytorch.org/get-started
+$env:PYTHONPATH = "src"             # set in every new terminal
+python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+python -m pytest -q
+```
+
+**Pilot run** (small caps, about 20k transitions):
+```powershell
+python -m termworld.generate --preset pilot --n 2000 --seed 0 --out data/pilot
+python -m termworld.stats data/pilot
+python -m termworld.baselines data/pilot        # the floor to beat: ~53% output, ~60% state
+python -u -m termworld.train --data data/pilot --size S --run pilot_S_s0 --epochs 40
+```
+Per-epoch metrics go to `runs/<run>/metrics.jsonl`; validation runs every 5 epochs (`val_out_em`, `val_state_em`). If they are still climbing at epoch 40, train longer (`--epochs 150`).
+
+**Full caps** (up to 5 files, 100 chars per file; states reach ~575 tokens):
+```powershell
+python -m termworld.generate --preset full --n 2000 --seed 0 --out data/full
+python -u -m termworld.train --data data/full --size M --run full_M_s0 --epochs 60 --probe_max_items 256 --val_batches 5
+```
+`--probe_max_items` computes the probe loss on a random subset of steps per batch (decoding every long state is slow and memory-hungry), and `--val_batches` limits free-running validation. On a CUDA out-of-memory error, add `--bs 32`. The `full` preset and the M and L sizes have not been run yet.
+
+**Scaling data and model size:**
+```powershell
+python -m termworld.generate --preset pilot --n 10000 --seed 0 --out data/pilot_10k
+python -u -m termworld.train --data data/pilot_10k --size M --run pilot10k_M_s0 --epochs 40
+```
+
+Useful flags: `--lam 0` (no probe loss), `--detach_probe` (probe cannot shape the state), `--seed N` (the plan is 3 seeds per config), `--size L` (22.8M parameters).
+
 ## Layout
 ```
 src/termworld/
