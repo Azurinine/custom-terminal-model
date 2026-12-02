@@ -1,0 +1,37 @@
+{
+  "args": {
+    "data": ".\\data\\pilot\\",
+    "size": "M",
+    "run": "pilot_M_s0",
+    "epochs": 40,
+    "bs": 64,
+    "lr": 0.002,
+    "wd": 0.01,
+    "warmup": 200,
+    "clip": 1.0,
+    "lam": 1.0,
+    "mu": 0.1,
+    "detach_probe": false,
+    "probe_max_items": null,
+    "curriculum_start": 5,
+    "curriculum_frac": 0.3,
+    "dropout": 0.1,
+    "seed": 0,
+    "device": "auto",
+    "overfit_n": null,
+    "val_batches": null,
+    "eval_every": 5
+  },
+  "model": {
+    "vocab": 104,
+    "emb": 64,
+    "enc_hidden": 96,
+    "state_hidden": 384,
+    "dec_hidden": 384,
+    "slots": 8,
+    "heads": 4,
+    "dropout": 0.1,
+    "n_kinds": 13
+  },
+  "params": 6218381
+}
